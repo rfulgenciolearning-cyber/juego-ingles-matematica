@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aventura Matemática Pixel - 3° y 4° Primaria</title>
+    <!-- Tailwind CSS vía CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Retro Pixel Art 'Press Start 2P' y 'VT323' para lectura cómoda -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Configuración de fuentes retro */
+        .font-pixel {
+            font-family: 'Press Start 2P', monospace;
+        }
+        .font-retro {
+            font-family: 'VT323', monospace;
+        }
+
+        /* Fondo con patrón cuadriculado sutil estilo 16-bit */
+        body {
+            background-color: #1e1b4b;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.08) 2px, transparent 2px),
+                radial-gradient(rgba(255, 255, 255, 0.05) 2px, #1e1b4b 2px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            user-select: none;
+        }
+
+        /* Bordes estilo Pixel Art con sombras escalonadas */
+        .pixel-box {
+            position: relative;
+            border: 4px solid #111827;
+            box-shadow: 
+                inset -4px -4px 0px rgba(0, 0, 0, 0.25),
+                inset 4px 4px 0px rgba(255, 255, 255, 0.35),
+                0 6px 0 #111827;
+        }
+
+        .pixel-card {
+            border: 4px solid #111827;
+            box-shadow: 6px 6px 0px #111827;
+        }
+
+        /* Botones 3D Retro interactivos */
+        .pixel-btn {
+            border: 4px solid #111827;
+            box-shadow: 
+                inset -4px -4px 0px rgba(0, 0, 0, 0.3),
+                inset 4px 4px 0px rgba(255, 255, 255, 0.4),
+                0 5px 0 #111827;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            cursor: pointer;
+        }
+
+        .pixel-btn:hover:not(:disabled) {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+            box-shadow: 
+                inset -4px -4px 0px rgba(0, 0, 0, 0.3),
+                inset 4px 4px 0px rgba(255, 255, 255, 0.4),
+                0 7px 0 #111827;
+        }
+
+        .pixel-btn:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 
+                inset 2px 2px 0px rgba(0, 0, 0, 0.3),
+                0 1px 0 #111827;
+        }
+
+        /* Input estilo consola retro */
+        .pixel-input {
+            border: 4px solid #111827;
+            box-shadow: inset 4px 4px 0px rgba(0, 0, 0, 0.2);
+            outline: none;
+        }
+        .pixel-input:focus {
+            border-color: #f59e0b;
+            background-color: #fffbeb;
+        }
+
+        /* Animaciones Pixel Art */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: float 2.2s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.45s ease-in-out;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            80% { transform: scale(1.08); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Confeti pixelado para victoria */
+        .pixel-confetti {
+            position: fixed;
+            width: 12px;
+            height: 12px;
+            z-index: 50;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Ocultar flechas del input number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-900 flex flex-col justify-between p-2 sm:p-4 md:p-6">
+
+    <!-- BARRA SUPERIOR DE ESTADO (HUD) -->
+    <header id="hud-bar" class="hidden max-w-5xl w-full mx-auto mb-4 bg-slate-800 text-white pixel-card rounded-lg p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- Vidas (Corazones) -->
+            <div class="flex items-center gap-2 bg-slate-900 px-3 py-2 rounded border-2 border-slate-700">
+                <span class="font-pixel text-[10px] sm:text-xs text-rose-400">VIDAS:</span>
+                <div id="lives-container" class="flex items-center gap-1.5">
+                    <!-- Los 3 corazones SVG se renderizan dinámicamente -->
+                </div>
+            </div>
+
+            <!-- Mundo Actual -->
+            <div class="flex items-center gap-2 bg-indigo-950 px-3 py-2 rounded border-2 border-indigo-500">
+                <span id="hud-world-icon" class="text-lg sm:text-xl">🌲</span>
+                <div>
+                    <p class="font-pixel text-[9px] text-indigo-300">MUNDO ACTUAL</p>
+                    <p id="hud-world-name" class="font-pixel text-[10px] sm:text-xs text-amber-300">1. BOSQUE PIXEL</p>
+                </div>
+            </div>
+
+            <!-- Estrellas Recolectadas -->
+            <div class="flex items-center gap-2 bg-slate-900 px-3 py-2 rounded border-2 border-amber-500/50">
+                <span class="text-xl animate-float">⭐</span>
+                <div>
+                    <p class="font-pixel text-[9px] text-amber-200">ESTRELLAS</p>
+                    <p class="font-pixel text-xs sm:text-sm text-amber-400"><span id="hud-stars">0</span> / <span id="hud-max-stars">10</span></p>
+                </div>
+            </div>
+
+            <!-- Aciertos, Fallos y Botones de Control -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-emerald-950/90 border-2 border-emerald-500 px-2.5 py-1.5 rounded text-center">
+                    <span class="block font-pixel text-[8px] text-emerald-300">ACIERTOS</span>
+                    <span id="hud-hits" class="font-pixel text-xs text-emerald-400">0</span>
+                </div>
+                <div class="bg-rose-950/90 border-2 border-rose-500 px-2.5 py-1.5 rounded text-center">
+                    <span class="block font-pixel text-[8px] text-rose-300">FALLOS</span>
+                    <span id="hud-misses" class="font-pixel text-xs text-rose-400">0</span>
+                </div>
+                <!-- Botón Sonido -->
+                <button id="btn-sound" onclick="toggleSound()" title="Activar/Desactivar Sonido" class="pixel-btn bg-amber-400 text-slate-900 p-2 rounded font-pixel text-xs">
+                    🔊
+                </button>
+                <!-- Botón Volver al Menú -->
+                <button onclick="confirmReturnMenu()" title="Cambiar Modo" class="pixel-btn bg-slate-200 text-slate-900 px-2.5 py-2 rounded font-pixel text-[10px]">
+                    🏠
+                </button>
+            </div>
+        </div>
+
+        <!-- MAPA VISUAL DE PROGRESIÓN DE MUNDOS Y ESTRELLAS -->
+        <div class="mt-4 pt-3 border-t-2 border-slate-700">
+            <div class="flex justify-between items-center mb-1.5 px-1">
+                <span class="font-pixel text-[9px] text-cyan-300">MAPA DE LA AVENTURA (10 ESTRELLAS PARA GANAR)</span>
+                <span id="hud-mode-badge" class="font-pixel text-[9px] bg-purple-600 px-2 py-0.5 rounded text-white">MODO AVENTURA</span>
+            </div>
+            <div id="world-map-track" class="grid grid-cols-10 gap-1 sm:gap-2 bg-slate-950 p-2 rounded border-2 border-slate-700">
+                <!-- 10 nodos de progreso generados por JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL DEL JUEGO -->
+    <main class="max-w-4xl w-full mx-auto my-auto flex-grow flex flex-col justify-center">
+
+        <!-- PANTALLA 1: MENÚ DE INICIO Y SELECCIÓN DE MODO -->
+        <section id="screen-start" class="bg-amber-50 pixel-card rounded-xl p-5 sm:p-8 text-center animate-pop">
+            <div class="inline-block bg-indigo-600 text-white font-pixel text-[10px] sm:text-xs px-3 py-1.5 rounded pixel-box mb-4">
+                🎮 EDICIÓN 3° Y 4° DE PRIMARIA
+            </div>
+            
+            <h1 class="font-pixel text-xl sm:text-3xl md:text-4xl text-indigo-950 leading-relaxed mb-3 drop-shadow-sm">
+                AVENTURA MATEMÁTICA <span class="text-amber-500">PIXEL</span>
+            </h1>
+            
+            <p class="font-retro text-xl sm:text-2xl text-slate-700 max-w-2xl mx-auto mb-6">
+                ¡Supera los 5 mundos mágicos recolectando <strong class="text-amber-600">10 estrellas</strong>! Tienes <strong class="text-rose-600">3 vidas</strong>. Si pierdes todas tus vidas, volverás al inicio del viaje.
+            </p>
+
+            <!-- Selección de Modo de Práctica -->
+            <h2 class="font-pixel text-xs sm:text-sm text-slate-800 mb-4 uppercase">👇 Elige tu misión de hoy:</h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto mb-6 text-left">
+                <!-- Modo 1: Aventura Completa -->
+                <button onclick="startGame('adventure')" class="pixel-btn bg-emerald-400 hover:bg-emerald-300 p-4 rounded-lg flex items-start gap-3">
+                    <span class="text-3xl mt-1">🗺️</span>
+                    <div>
+                        <span class="font-pixel text-xs sm:text-sm text-slate-950 block mb-1">1. MODO AVENTURA</span>
+                        <p class="font-retro text-lg leading-tight text-slate-900">Combina tablas del 3 al 9, divisiones y problemas reales en los 5 mundos.</p>
+                    </div>
+                </button>
+
+                <!-- Modo 2: Tablas de Multiplicar -->
+                <button onclick="startGame('multiplication')" class="pixel-btn bg-sky-400 hover:bg-sky-300 p-4 rounded-lg flex items-start gap-3">
+                    <span class="text-3xl mt-1">✖️</span>
+                    <div>
+                        <span class="font-pixel text-xs sm:text-sm text-slate-950 block mb-1">2. MULTIPLICACIONES</span>
+                        <p class="font-retro text-lg leading-tight text-slate-900">Practica las tablas del 3 al 9 multiplicadas del 1 al 10.</p>
+                    </div>
+                </button>
+
+                <!-- Modo 3: Divisiones -->
+                <button onclick="startGame('division')" class="pixel-btn bg-amber-300 hover:bg-amber-200 p-4 rounded-lg flex items-start gap-3">
+                    <span class="text-3xl mt-1">➗</span>
+                    <div>
+                        <span class="font-pixel text-xs sm:text-sm text-slate-950 block mb-1">3. DIVISIONES</span>
+                        <p class="font-retro text-lg leading-tight text-slate-900">Divisiones exactas de 1 y 2 cifras para mentes brillantes.</p>
+                    </div>
+                </button>
+
+                <!-- Modo 4: Problemas Reales -->
+                <button onclick="startGame('problems')" class="pixel-btn bg-purple-400 hover:bg-purple-300 p-4 rounded-lg flex items-start gap-3">
+                    <span class="text-3xl mt-1">🧩</span>
+                    <div>
+                        <span class="font-pixel text-xs sm:text-sm text-slate-950 block mb-1">4. PROBLEMAS REALES</span>
+                        <p class="font-retro text-lg leading-tight text-slate-900">Historias con frutas, dulces, cine y juegos usando × y ÷.</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Leyenda de los 5 Mundos -->
+            <div class="bg-amber-100/80 border-2 border-amber-400 rounded-lg p-3 max-w-3xl mx-auto">
+                <p class="font-pixel text-[10px] text-amber-900 mb-2">LOS 5 MUNDOS POR EXPLORAR:</p>
+                <div class="flex flex-wrap justify-center gap-2 sm:gap-4 font-retro text-lg text-slate-800">
+                    <span>🌲 1. Bosque Pixel</span>
+                    <span>🏜️ 2. Desierto Dorado</span>
+                    <span>🐠 3. Océano Coral</span>
+                    <span>❄️ 4. Montaña Helada</span>
+                    <span>🏰 5. Castillo Estrellas</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANTALLA 2: ÁREA DE JUEGO ACTIVO -->
+        <section id="screen-game" class="hidden">
+            <!-- Tarjeta temática del Mundo -->
+            <div id="world-banner" class="pixel-card rounded-xl p-5 sm:p-7 bg-emerald-100 transition-colors duration-500">
+                
+                <!-- Encabezado del Nivel -->
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-4 pb-3 border-b-4 border-slate-900/15">
+                    <span id="challenge-badge" class="font-pixel text-[10px] sm:text-xs bg-slate-900 text-amber-300 px-3 py-1.5 rounded">
+                        NIVEL 1 • MULTIPLICACIÓN
+                    </span>
+                    <span id="world-progress-text" class="font-pixel text-[10px] sm:text-xs text-slate-800">
+                        ESTRELLA 1 DE 10
+                    </span>
+                </div>
+
+                <!-- Escenario Visual / Problema Matemático -->
+                <div id="question-box" class="bg-white pixel-box rounded-lg p-5 sm:p-8 mb-6 text-center min-h-[170px] flex flex-col items-center justify-center">
+                    <div id="question-visual" class="text-4xl sm:text-5xl mb-3 animate-float">🍎🍎🍎</div>
+                    <p id="question-text" class="font-pixel text-lg sm:text-2xl md:text-3xl text-slate-900 leading-relaxed">
+                        7 × 8 = ?
+                    </p>
+                    <p id="question-hint" class="font-retro text-xl sm:text-2xl text-slate-600 mt-2">
+                        Escribe el resultado y presiona Comprobar
+                    </p>
+                </div>
+
+                <!-- Área de Respuesta del Estudiante -->
+                <div class="max-w-md mx-auto">
+                    <div class="flex flex-col sm:flex-row gap-3 items-stretch justify-center">
+                        <input 
+                            type="number" 
+                            id="answer-input" 
+                            inputmode="numeric"
+                            placeholder="?" 
+                            autocomplete="off"
+                            class="pixel-input bg-white font-pixel text-2xl sm:text-3xl text-center text-indigo-950 py-3 px-4 rounded-lg w-full sm:w-44"
+                        >
+                        <button 
+                            id="btn-check" 
+                            onclick="checkAnswer()" 
+                            class="pixel-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-pixel text-xs sm:text-sm py-4 px-6 rounded-lg flex-grow flex items-center justify-center gap-2"
+                        >
+                            <span>¡COMPROBAR!</span> <span>⚡</span>
+                        </button>
+                    </div>
+
+                    <!-- Teclado Numérico Táctil Opcional para Tablets/Móviles -->
+                    <div class="mt-4">
+                        <button onclick="toggleNumpad()" class="font-pixel text-[10px] text-slate-700 underline hover:text-slate-950 block mx-auto mb-2">
+                            ⌨️ Mostrar / Ocultar Teclado en Pantalla
+                        </button>
+                        <div id="pixel-numpad" class="hidden grid grid-cols-6 gap-1.5 bg-slate-900/10 p-2 rounded-lg border-2 border-slate-900/20">
+                            <button type="button" onclick="appendDigit('1')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">1</button>
+                            <button type="button" onclick="appendDigit('2')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">2</button>
+                            <button type="button" onclick="appendDigit('3')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">3</button>
+                            <button type="button" onclick="appendDigit('4')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">4</button>
+                            <button type="button" onclick="appendDigit('5')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">5</button>
+                            <button type="button" onclick="clearInput()" class="pixel-btn bg-rose-400 text-white font-pixel text-xs py-2.5 rounded">C</button>
+                            <button type="button" onclick="appendDigit('6')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">6</button>
+                            <button type="button" onclick="appendDigit('7')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">7</button>
+                            <button type="button" onclick="appendDigit('8')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">8</button>
+                            <button type="button" onclick="appendDigit('9')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">9</button>
+                            <button type="button" onclick="appendDigit('0')" class="pixel-btn bg-white font-pixel text-sm py-2.5 rounded">0</button>
+                            <button type="button" onclick="backspaceInput()" class="pixel-btn bg-amber-300 font-pixel text-xs py-2.5 rounded">⌫</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mensaje de Retroalimentación Inmediata -->
+                <div id="feedback-box" class="hidden mt-5 p-4 rounded-lg border-4 border-slate-900 text-center animate-pop">
+                    <p id="feedback-title" class="font-pixel text-xs sm:text-sm mb-1"></p>
+                    <p id="feedback-detail" class="font-retro text-xl sm:text-2xl"></p>
+                    <button id="btn-next" onclick="nextChallenge()" class="hidden mt-3 pixel-btn bg-indigo-600 text-white font-pixel text-xs px-5 py-3 rounded-lg">
+                        SIGUIENTE ESTRELLA ➡️
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- PANTALLA 3: GAME OVER (SIN VIDAS) -->
+        <section id="screen-gameover" class="hidden bg-rose-950 text-white pixel-card rounded-xl p-6 sm:p-10 text-center animate-pop">
+            <div class="text-5xl sm:text-6xl mb-4">💔</div>
+            <h2 class="font-pixel text-xl sm:text-3xl text-rose-400 mb-3">¡GAME OVER!</h2>
+            <p class="font-retro text-2xl sm:text-3xl text-rose-100 max-w-lg mx-auto mb-6">
+                Te has quedado sin vidas. ¡No te rindas, los grandes héroes matemáticos siempre vuelven a intentarlo!
+            </p>
+            
+            <div class="bg-slate-900/80 border-2 border-rose-500/50 rounded-lg p-4 max-w-md mx-auto mb-6 font-pixel text-xs space-y-2">
+                <p class="text-amber-300">ESTRELLAS LOGRADAS: <span id="go-stars">0</span> / 10</p>
+                <p class="text-emerald-400">ACIERTOS TOTALES: <span id="go-hits">0</span></p>
+                <p class="text-rose-400">FALLOS: <span id="go-misses">0</span></p>
+            </div>
+
+            <button onclick="restartCurrentMode()" class="pixel-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-pixel text-xs sm:text-sm px-6 py-4 rounded-lg">
+                🔄 VOLVER AL INICIO (MUNDO 1)
+            </button>
+        </section>
+
+        <!-- PANTALLA 4: ¡VICTORIA! (10 ESTRELLAS RECOLECTADAS) -->
+        <section id="screen-victory" class="hidden bg-gradient-to-b from-amber-200 via-yellow-100 to-emerald-100 pixel-card rounded-xl p-6 sm:p-10 text-center animate-pop">
+            <div class="text-5xl sm:text-6xl mb-3 animate-float">🏆👑⭐</div>
+            <h2 class="font-pixel text-xl sm:text-3xl text-indigo-950 mb-3">¡VICTORIA LEGENDARIA!</h2>
+            <p class="font-retro text-2xl sm:text-3xl text-slate-800 max-w-xl mx-auto mb-6">
+                ¡Felicidades! Has conquistado los 5 mundos y reunido las <strong class="text-amber-600">10 Estrellas Matemáticas</strong>.
+            </p>
+
+            <!-- Resumen de Estadísticas -->
+            <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto mb-6">
+                <div class="bg-white pixel-box p-3 rounded-lg">
+                    <span class="block text-2xl mb-1">⭐</span>
+                    <span class="font-pixel text-[9px] text-slate-500 block">ESTRELLAS</span>
+                    <span id="vic-stars" class="font-pixel text-sm sm:text-base text-amber-500">10/10</span>
+                </div>
+                <div class="bg-white pixel-box p-3 rounded-lg">
+                    <span class="block text-2xl mb-1">✅</span>
+                    <span class="font-pixel text-[9px] text-slate-500 block">ACIERTOS</span>
+                    <span id="vic-hits" class="font-pixel text-sm sm:text-base text-emerald-600">10</span>
+                </div>
+                <div class="bg-white pixel-box p-3 rounded-lg">
+                    <span class="block text-2xl mb-1">❤️</span>
+                    <span class="font-pixel text-[9px] text-slate-500 block">VIDAS</span>
+                    <span id="vic-lives" class="font-pixel text-sm sm:text-base text-rose-600">3</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-4">
+                <button onclick="restartCurrentMode()" class="pixel-btn bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-pixel text-xs sm:text-sm px-6 py-4 rounded-lg">
+                    🎮 JUGAR DE NUEVO
+                </button>
+                <button onclick="goToMenu()" class="pixel-btn bg-indigo-500 hover:bg-indigo-400 text-white font-pixel text-xs sm:text-sm px-6 py-4 rounded-lg">
+                    🗺️ ELEGIR OTRO MODO
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL DE CONFIRMACIÓN PERSONALIZADO (SIN ALERT/CONFIRM NATIVO) -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-slate-950/75 z-50 flex items-center justify-center p-4">
+        <div class="bg-amber-50 pixel-card rounded-xl p-6 max-w-sm w-full text-center animate-pop">
+            <p class="font-pixel text-xs sm:text-sm text-slate-900 mb-3">¿SALIR DE LA PARTIDA?</p>
+            <p class="font-retro text-xl text-slate-700 mb-5">Si regresas al menú principal perderás las estrellas actuales.</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeModal()" class="pixel-btn bg-slate-300 text-slate-900 font-pixel text-xs px-4 py-3 rounded">
+                    SEGUIR JUGANDO
+                </button>
+                <button onclick="goToMenu()" class="pixel-btn bg-rose-500 text-white font-pixel text-xs px-4 py-3 rounded">
+                    SÍ, SALIR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="max-w-5xl w-full mx-auto mt-4 text-center text-indigo-300 font-retro text-lg">
+        Aventura Matemática Pixel • Tablas del 3 al 9, Divisiones y Problemas Reales
+    </footer>
+
+    <script>
+        /* ==========================================================================
+           CONFIGURACIÓN DE MUNDOS, ESTADO DEL JUEGO Y AUDIO RETRO (WEB AUDIO API)
+           ========================================================================== */
+        
+        const TOTAL_STARS = 10; // 10 estrellas = 2 estrellas por cada uno de los 5 mundos
+        const MAX_LIVES = 3;
+
+        // Definición de los 5 mundos temáticos
+        const WORLDS = [
+            { id: 1, name: "1. BOSQUE PIXEL", icon: "🌲", bgClass: "bg-emerald-100", badgeClass: "bg-emerald-800 text-emerald-200" },
+            { id: 2, name: "2. DESIERTO DORADO", icon: "🏜️", bgClass: "bg-amber-100", badgeClass: "bg-amber-800 text-amber-200" },
+            { id: 3, name: "3. OCÉANO CORAL", icon: "🐠", bgClass: "bg-cyan-100", badgeClass: "bg-cyan-900 text-cyan-200" },
+            { id: 4, name: "4. MONTAÑA HELADA", icon: "❄️", bgClass: "bg-sky-100", badgeClass: "bg-sky-900 text-sky-200" },
+            { id: 5, name: "5. CASTILLO ESTRELLAS", icon: "🏰", bgClass: "bg-purple-100", badgeClass: "bg-purple-900 text-amber-300" }
+        ];
+
+        // Estado global del juego
+        let gameState = {
+            mode: 'adventure', // 'adventure', 'multiplication', 'division', 'problems'
+            lives: MAX_LIVES,
+            stars: 0,
+            hits: 0,
+            misses: 0,
+            currentQuestion: null,
+            waitingNext: false,
+            soundEnabled: true,
+            usedProblemIndices: []
+        };
+
+        // Contexto de Audio Retro sintetizado (sin archivos externos)
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, type, duration, delay = 0) {
+            if (!gameState.soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type; // 'square', 'triangle', 'sawtooth'
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {
+                // Ignorar errores de audio en navegadores restrictivos
+            }
+        }
+
+        const SFX = {
+            click: () => playTone(520, 'square', 0.06),
+            star: () => {
+                playTone(587.33, 'square', 0.1, 0);      // D5
+                playTone(880.00, 'square', 0.22, 0.09);  // A5
+            },
+            hurt: () => {
+                playTone(220, 'sawtooth', 0.15, 0);
+                playTone(155, 'sawtooth', 0.25, 0.12);
+            },
+            gameover: () => {
+                playTone(330, 'square', 0.18, 0);
+                playTone(293, 'square', 0.18, 0.18);
+                playTone(261, 'square', 0.18, 0.36);
+                playTone(196, 'sawtooth', 0.45, 0.54);
+            },
+            victory: () => {
+                const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                notes.forEach((n, i) => playTone(n, 'square', 0.14, i * 0.12));
+            }
+        };
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const btn = document.getElementById('btn-sound');
+            btn.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+            if (gameState.soundEnabled) SFX.click();
+        }
+
+        /* ==========================================================================
+           GENERADOR DE EJERCICIOS Y PROBLEMAS MATEMÁTICOS (3° Y 4° PRIMARIA)
+           ========================================================================== */
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // 1. Generador de Multiplicaciones (Tablas del 3 al 9 × 1 al 10)
+        function generateMultiplication() {
+            const a = randInt(3, 9);
+            const b = randInt(1, 10);
+            const icons = ["🚀", "⚡", "🍄", "💎", "🎯", "🎲", "🛸", "🔥"];
+            return {
+                type: "MULTIPLICACIÓN",
+                visual: icons[randInt(0, icons.length - 1)],
+                text: `${a} × ${b} = ?`,
+                hint: `Tabla del ${a}: suma ${a} veces el ${b} (o viceversa)`,
+                answer: a * b,
+                explanation: `${a} × ${b} = ${a * b}`
+            };
+        }
+
+        // 2. Generador de Divisiones Exactas (1 y 2 cifras)
+        function generateDivision() {
+            // 50% divisor de 1 cifra (del 3 al 9), 50% divisor de 2 cifras (10, 11, 12, 15, 20)
+            const isTwoDigitDivisor = Math.random() > 0.45;
+            let divisor, quotient;
+
+            if (isTwoDigitDivisor) {
+                const twoDigitDivisors = [10, 11, 12, 15, 20];
+                divisor = twoDigitDivisors[randInt(0, twoDigitDivisors.length - 1)];
+                quotient = randInt(2, 9); // Ej: 84 ÷ 12 = 7, 96 ÷ 12 = 8, 75 ÷ 15 = 5
+            } else {
+                divisor = randInt(3, 9);
+                quotient = randInt(2, 10); // Ej: 24 ÷ 6 = 4, 63 ÷ 9 = 7
+            }
+
+            const dividend = divisor * quotient;
+            const icons = ["🍕", "🍪", "🪙", "🎁", "🧁", "⚽", "📦"];
+
+            return {
+                type: isTwoDigitDivisor ? "DIVISIÓN (2 CIFRAS)" : "DIVISIÓN (1 CIFRA)",
+                visual: icons[randInt(0, icons.length - 1)],
+                text: `${dividend} ÷ ${divisor} = ?`,
+                hint: `Piensa: ¿qué número multiplicado por ${divisor} da ${dividend}?`,
+                answer: quotient,
+                explanation: `${dividend} ÷ ${divisor} = ${quotient} (porque ${divisor} × ${quotient} = ${dividend})`
+            };
+        }
+
+        // 3. Generador de Problemas Matemáticos Reales (Multiplicación y División)
+        function generateRealProblem() {
+            const templates = [
+                () => {
+                    const cajas = randInt(4, 9);
+                    const lapices = randInt(6, 10);
+                    return {
+                        visual: "✏️📦",
+                        text: `Sofía compró ${cajas} cajas de colores. Si cada caja tiene ${lapices} lápices, ¿cuántos lápices tiene en total?`,
+                        hint: "Debes multiplicar las cajas por los lápices de cada caja.",
+                        answer: cajas * lapices,
+                        explanation: `${cajas} cajas × ${lapices} lápices = ${cajas * lapices} lápices`
+                    };
+                },
+                () => {
+                    const amigos = randInt(4, 8);
+                    const cadaUno = randInt(5, 9);
+                    const total = amigos * cadaUno;
+                    return {
+                        visual: "🍓👧👦",
+                        text: `Mateo quiere repartir ${total} fresas en partes iguales entre sus ${amigos} amigos. ¿Cuántas fresas recibe cada amigo?`,
+                        hint: "Repartir en partes iguales significa dividir.",
+                        answer: cadaUno,
+                        explanation: `${total} fresas ÷ ${amigos} amigos = ${cadaUno} fresas para cada uno`
+                    };
+                },
+                () => {
+                    const entradas = randInt(3, 8);
+                    const precio = randInt(6, 9);
+                    return {
+                        visual: "🎟️🍿",
+                        text: `Una entrada al cine cuesta $${precio}. Si van ${entradas} primos juntos, ¿cuánto pagarán en total por las entradas?`,
+                        hint: "Multiplica el número de entradas por el precio de cada una.",
+                        answer: entradas * precio,
+                        explanation: `${entradas} entradas × $${precio} = $${entradas * precio}`
+                    };
+                },
+                () => {
+                    const porEquipo = 12;
+                    const equipos = randInt(3, 8);
+                    const totalJugadores = porEquipo * equipos;
+                    return {
+                        visual: "⚽🏆",
+                        text: `En el torneo escolar hay ${totalJugadores} niños inscritos. Si se forman equipos de ${porEquipo} jugadores, ¿cuántos equipos habrá?`,
+                        hint: "Divide el total de niños entre 12 jugadores por equipo.",
+                        answer: equipos,
+                        explanation: `${totalJugadores} niños ÷ ${porEquipo} por equipo = ${equipos} equipos`
+                    };
+                },
+                () => {
+                    const sobres = randInt(5, 9);
+                    const cromos = randInt(5, 8);
+                    return {
+                        visual: "🃏✨",
+                        text: `Leo compró ${sobres} sobres de cromos de héroes. Cada sobre trae ${cromos} cromos. ¿Cuántos cromos consiguió en total?`,
+                        hint: "Multiplica los sobres por los cromos que trae cada uno.",
+                        answer: sobres * cromos,
+                        explanation: `${sobres} sobres × ${cromos} cromos = ${sobres * cromos} cromos`
+                    };
+                },
+                () => {
+                    const bolsas = 10;
+                    const dulcesPorBolsa = randInt(4, 9);
+                    const totalDulces = bolsas * dulcesPorBolsa;
+                    return {
+                        visual: "🍬🎉",
+                        text: `Para su fiesta, Camila tiene ${totalDulces} caramelos y quiere armar ${bolsas} bolsitas iguales. ¿Cuántos caramelos pondrá en cada bolsa?`,
+                        hint: "Divide el total de caramelos entre las 10 bolsitas.",
+                        answer: dulcesPorBolsa,
+                        explanation: `${totalDulces} caramelos ÷ ${bolsas} bolsas = ${dulcesPorBolsa} caramelos`
+                    };
+                },
+                () => {
+                    const filas = randInt(4, 8);
+                    const arboles = randInt(6, 9);
+                    return {
+                        visual: "🌳🍎",
+                        text: `En el huerto del abuelo hay ${filas} filas con ${arboles} manzanos en cada fila. ¿Cuántos manzanos hay en total?`,
+                        hint: "Multiplica las filas por los árboles de cada fila.",
+                        answer: filas * arboles,
+                        explanation: `${filas} filas × ${arboles} árboles = ${filas * arboles} manzanos`
+                    };
+                },
+                () => {
+                    const paquetes = 11;
+                    const galletas = randInt(3, 8);
+                    const total = paquetes * galletas;
+                    return {
+                        visual: "🍪🥛",
+                        text: `La panadería horneó ${total} galletas y las empacó en paquetes de ${paquetes} galletas cada uno. ¿Cuántos paquetes llenaron?`,
+                        hint: "Divide el total de galletas entre 11.",
+                        answer: galletas,
+                        explanation: `${total} galletas ÷ ${paquetes} por paquete = ${galletas} paquetes`
+                    };
+                }
+            ];
+
+            // Evitar repetir inmediatamente el mismo molde de problema
+            let idx = randInt(0, templates.length - 1);
+            if (gameState.usedProblemIndices.includes(idx) && gameState.usedProblemIndices.length < templates.length) {
+                idx = (idx + 1) % templates.length;
+            }
+            gameState.usedProblemIndices.push(idx);
+            if (gameState.usedProblemIndices.length > 5) gameState.usedProblemIndices.shift();
+
+            const prob = templates[idx]();
+            return {
+                type: "PROBLEMA REAL",
+                visual: prob.visual,
+                text: prob.text,
+                hint: prob.hint,
+                answer: prob.answer,
+                explanation: prob.explanation
+            };
+        }
+
+        // Seleccionar reto según modo elegido y nivel actual
+        function createNextChallenge() {
+            if (gameState.mode === 'multiplication') {
+                return generateMultiplication();
+            } else if (gameState.mode === 'division') {
+                return generateDivision();
+            } else if (gameState.mode === 'problems') {
+                return generateRealProblem();
+            } else {
+                // Modo Aventura: progresión equilibrada a través de los 10 niveles
+                const step = gameState.stars % 3;
+                if (step === 0) return generateMultiplication();
+                if (step === 1) return generateDivision();
+                return generateRealProblem();
+            }
+        }
+
+        /* ==========================================================================
+           CONTROL DE INTERFAZ Y FLUJO DE PANTALLAS
+           ========================================================================== */
+
+        function showScreen(screenId) {
+            const screens = ['screen-start', 'screen-game', 'screen-gameover', 'screen-victory'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+
+            const hud = document.getElementById('hud-bar');
+            if (screenId === 'screen-game') {
+                hud.classList.remove('hidden');
+            } else {
+                hud.classList.add('hidden');
+            }
+        }
+
+        function getCurrentWorld() {
+            // 2 estrellas por mundo (0-1 -> Mundo 1, 2-3 -> Mundo 2, etc.)
+            const worldIndex = Math.min(Math.floor(gameState.stars / 2), WORLDS.length - 1);
+            return WORLDS[worldIndex];
+        }
+
+        function renderLives() {
+            const container = document.getElementById('lives-container');
+            container.innerHTML = '';
+            for (let i = 0; i < MAX_LIVES; i++) {
+                const isAlive = i < gameState.lives;
+                const heartSVG = `
+                    <svg class="w-6 h-6 sm:w-7 sm:h-7 transition-transform duration-300 ${isAlive ? 'scale-100' : 'scale-75 opacity-30 grayscale'}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M2 5H4V3H7V5H9V3H12V5H14V9H12V11H10V13H9V14H7V13H6V11H4V9H2V5Z" fill="${isAlive ? '#f43f5e' : '#64748b'}"/>
+                        <path d="M4 5H6V7H4V5Z" fill="${isAlive ? '#fda4af' : '#94a3b8'}"/>
+                    </svg>
+                `;
+                container.innerHTML += heartSVG;
+            }
+        }
+
+        function renderWorldMap() {
+            const track = document.getElementById('world-map-track');
+            track.innerHTML = '';
+
+            for (let i = 0; i < TOTAL_STARS; i++) {
+                const worldForNode = WORLDS[Math.floor(i / 2)];
+                const isCollected = i < gameState.stars;
+                const isCurrent = i === gameState.stars;
+
+                const node = document.createElement('div');
+                node.className = `flex flex-col items-center justify-center py-1.5 px-1 rounded border-2 text-center transition-all ${
+                    isCollected 
+                        ? 'bg-amber-400/20 border-amber-400 text-amber-300' 
+                        : isCurrent 
+                            ? 'bg-indigo-600 border-white text-white scale-105 shadow-md' 
+                            : 'bg-slate-900 border-slate-800 text-slate-600'
+                }`;
+
+                node.innerHTML = `
+                    <span class="text-xs sm:text-sm">${isCollected ? '⭐' : (isCurrent ? '👾' : worldForNode.icon)}</span>
+                    <span class="font-pixel text-[8px] mt-0.5">${i + 1}</span>
+                `;
+                track.appendChild(node);
+            }
+        }
+
+        function updateHUD() {
+            const world = getCurrentWorld();
+            renderLives();
+            renderWorldMap();
+
+            document.getElementById('hud-world-icon').textContent = world.icon;
+            document.getElementById('hud-world-name').textContent = world.name;
+            document.getElementById('hud-stars').textContent = gameState.stars;
+            document.getElementById('hud-max-stars').textContent = TOTAL_STARS;
+            document.getElementById('hud-hits').textContent = gameState.hits;
+            document.getElementById('hud-misses').textContent = gameState.misses;
+
+            const modeLabels = {
+                adventure: 'MODO AVENTURA',
+                multiplication: 'TABLAS 3 AL 9',
+                division: 'DIVISIONES',
+                problems: 'PROBLEMAS REALES'
+            };
+            document.getElementById('hud-mode-badge').textContent = modeLabels[gameState.mode];
+
+            // Actualizar colores del escenario según el mundo actual
+            const banner = document.getElementById('world-banner');
+            WORLDS.forEach(w => banner.classList.remove(w.bgClass));
+            banner.classList.add(world.bgClass);
+        }
+
+        function startGame(selectedMode) {
+            SFX.click();
+            gameState = {
+                mode: selectedMode,
+                lives: MAX_LIVES,
+                stars: 0,
+                hits: 0,
+                misses: 0,
+                currentQuestion: null,
+                waitingNext: false,
+                soundEnabled: gameState.soundEnabled,
+                usedProblemIndices: []
+            };
+
+            showScreen('screen-game');
+            updateHUD();
+            loadNewQuestion();
+        }
+
+        function restartCurrentMode() {
+            startGame(gameState.mode);
+        }
+
+        function loadNewQuestion() {
+            gameState.waitingNext = false;
+            gameState.currentQuestion = createNextChallenge();
+
+            const q = gameState.currentQuestion;
+            const isProblem = q.type === "PROBLEMA REAL";
+
+            document.getElementById('challenge-badge').textContent = `NIVEL ${gameState.stars + 1} • ${q.type}`;
+            document.getElementById('world-progress-text').textContent = `ESTRELLA ${gameState.stars + 1} DE ${TOTAL_STARS}`;
+            document.getElementById('question-visual').textContent = q.visual;
+
+            const qTextEl = document.getElementById('question-text');
+            qTextEl.textContent = q.text;
+            // Ajustar tamaño de fuente si es un problema verbal largo para buena legibilidad
+            if (isProblem) {
+                qTextEl.className = "font-retro text-2xl sm:text-3xl md:text-4xl text-slate-900 leading-snug max-w-2xl mx-auto";
+            } else {
+                qTextEl.className = "font-pixel text-xl sm:text-3xl md:text-4xl text-slate-900 leading-relaxed";
+            }
+
+            document.getElementById('question-hint').textContent = q.hint;
+
+            // Resetear input y retroalimentación
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.disabled = false;
+            input.focus();
+
+            const btnCheck = document.getElementById('btn-check');
+            btnCheck.disabled = false;
+            btnCheck.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+        }
+
+        function checkAnswer() {
+            if (gameState.waitingNext) {
+                nextChallenge();
+                return;
+            }
+
+            const input = document.getElementById('answer-input');
+            const rawVal = input.value.trim();
+
+            if (rawVal === '') {
+                const qBox = document.getElementById('question-box');
+                qBox.classList.remove('animate-shake');
+                void qBox.offsetWidth; // Reiniciar animación
+                qBox.classList.add('animate-shake');
+                input.focus();
+                return;
+            }
+
+            const userAnswer = parseInt(rawVal, 10);
+            const correct = gameState.currentQuestion.answer;
+
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackDetail = document.getElementById('feedback-detail');
+            const btnNext = document.getElementById('btn-next');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-200', 'bg-rose-200', 'text-emerald-950', 'text-rose-950');
+
+            if (userAnswer === correct) {
+                // ¡RESPUESTA CORRECTA!
+                SFX.star();
+                gameState.hits++;
+                gameState.stars++;
+                gameState.waitingNext = true;
+
+                input.disabled = true;
+                document.getElementById('btn-check').disabled = true;
+                document.getElementById('btn-check').classList.add('opacity-50', 'cursor-not-allowed');
+
+                updateHUD();
+
+                const prevWorld = WORLDS[Math.min(Math.floor((gameState.stars - 1) / 2), WORLDS.length - 1)];
+                const newWorld = getCurrentWorld();
+                const changedWorld = gameState.stars < TOTAL_STARS && prevWorld.id !== newWorld.id;
+
+                feedbackBox.classList.add('bg-emerald-200', 'text-emerald-950');
+                feedbackTitle.textContent = changedWorld 
+                    ? `🎉 ¡ESTUPENDO! AVANZAS AL ${newWorld.name} ${newWorld.icon}`
+                    : `⭐ ¡EXCELENTE! GANASTE UNA ESTRELLA`;
+                feedbackDetail.textContent = `¡Correcto! ${gameState.currentQuestion.explanation}`;
+
+                if (gameState.stars >= TOTAL_STARS) {
+                    btnNext.textContent = "🏆 VER TROFEO DE VICTORIA";
+                } else {
+                    btnNext.textContent = "SIGUIENTE ESTRELLA ➡️";
+                }
+                btnNext.classList.remove('hidden');
+                btnNext.focus();
+
+            } else {
+                // RESPUESTA INCORRECTA
+                SFX.hurt();
+                gameState.misses++;
+                gameState.lives--;
+
+                updateHUD();
+
+                const qBox = document.getElementById('question-box');
+                qBox.classList.remove('animate-shake');
+                void qBox.offsetWidth;
+                qBox.classList.add('animate-shake');
+
+                if (gameState.lives <= 0) {
+                    // Perdió las 3 vidas -> Game Over tras breve pausa
+                    feedbackBox.classList.add('bg-rose-200', 'text-rose-950');
+                    feedbackTitle.textContent = "💔 ¡OH NO! PERDISTE TU ÚLTIMA VIDA";
+                    feedbackDetail.textContent = `La respuesta correcta era: ${gameState.currentQuestion.explanation}`;
+                    input.disabled = true;
+                    document.getElementById('btn-check').disabled = true;
+
+                    setTimeout(() => {
+                        SFX.gameover();
+                        document.getElementById('go-stars').textContent = gameState.stars;
+                        document.getElementById('go-hits').textContent = gameState.hits;
+                        document.getElementById('go-misses').textContent = gameState.misses;
+                        showScreen('screen-gameover');
+                    }, 1800);
+                } else {
+                    // Aún le quedan vidas -> Puede volver a intentarlo
+                    feedbackBox.classList.add('bg-rose-200', 'text-rose-950');
+                    feedbackTitle.textContent = `❌ ¡CASI! PERDISTE 1 VIDA (TE QUEDAN ${gameState.lives})`;
+                    feedbackDetail.textContent = `Revisa tus cálculos e inténtalo de nuevo. ${gameState.currentQuestion.hint}`;
+                    input.value = '';
+                    input.focus();
+                }
+            }
+        }
+
+        function nextChallenge() {
+            SFX.click();
+            if (gameState.stars >= TOTAL_STARS) {
+                triggerVictory();
+            } else {
+                loadNewQuestion();
+            }
+        }
+
+        function triggerVictory() {
+            SFX.victory();
+            document.getElementById('vic-stars').textContent = `${gameState.stars}/${TOTAL_STARS}`;
+            document.getElementById('vic-hits').textContent = gameState.hits;
+            document.getElementById('vic-lives').textContent = `${gameState.lives}/${MAX_LIVES}`;
+            showScreen('screen-victory');
+            spawnPixelConfetti();
+        }
+
+        function spawnPixelConfetti() {
+            const colors = ['#f59e0b', '#10b981', '#3b82f6', '#f43f5e', '#a855f7', '#fde047'];
+            for (let i = 0; i < 65; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'pixel-confetti';
+                conf.style.left = `${Math.random() * 100}vw`;
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.animationDuration = `${2 + Math.random() * 2.5}s`;
+                conf.style.animationDelay = `${Math.random() * 0.6}s`;
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 5000);
+            }
+        }
+
+        /* ==========================================================================
+           CONTROLES DE TECLADO Y MODAL
+           ========================================================================== */
+
+        function toggleNumpad() {
+            SFX.click();
+            document.getElementById('pixel-numpad').classList.toggle('hidden');
+        }
+
+        function appendDigit(digit) {
+            const input = document.getElementById('answer-input');
+            if (input.disabled) return;
+            SFX.click();
+            if (input.value.length < 4) {
+                input.value += digit;
+            }
+        }
+
+        function clearInput() {
+            const input = document.getElementById('answer-input');
+            if (input.disabled) return;
+            SFX.click();
+            input.value = '';
+        }
+
+        function backspaceInput() {
+            const input = document.getElementById('answer-input');
+            if (input.disabled) return;
+            SFX.click();
+            input.value = input.value.slice(0, -1);
+        }
+
+        function confirmReturnMenu() {
+            SFX.click();
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            SFX.click();
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function goToMenu() {
+            SFX.click();
+            closeModal();
+            showScreen('screen-start');
+        }
+
+        // Soporte para tecla Enter en el input
+        document.getElementById('answer-input').addEventListener('keydown', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                checkAnswer();
+            }
+        });
+    </script>
+</body>
+</html>
